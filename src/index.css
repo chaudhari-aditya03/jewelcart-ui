@@ -1,0 +1,191 @@
+@import "tailwindcss";
+
+/* Elegant Luxury Jewelry Brand - Light & Sophisticated */
+/* Ivory, White, Charcoal & Soft Gold Theme */
+
+:root {
+	font-family: "Inter", system-ui, -apple-system, sans-serif;
+	color: #2B2B2B;
+	background-color: #FAF7F2;
+	text-rendering: optimizeLegibility;
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+	
+	/* Elegant Luxury Color Palette */
+	--color-ivory: #FAF7F2;
+	--color-white: #FFFFFF;
+	--color-charcoal: #2B2B2B;
+	--color-text-secondary: #4A4A4A;
+	--color-gold: #C6A75E;
+	--color-gold-dark: #A88C3A;
+	--color-gold-light: #E5D5A8;
+	--color-border: #E8E3DB;
+}
+
+body {
+	margin: 0;
+	background-color: var(--color-ivory);
+	color: var(--color-charcoal);
+	line-height: 1.6;
+}
+
+/* Elegant Typography with Playfair Display */
+h1, h2, h3, h4, h5, h6 {
+	font-family: 'Playfair Display', serif;
+	line-height: 1.2;
+	color: var(--color-charcoal);
+	font-weight: 600;
+}
+
+/* Soft Shimmer Animation - Ivory & Beige Tones */
+@keyframes shimmer {
+	0% {
+		background-position: -200% 0;
+	}
+	100% {
+		background-position: 200% 0;
+	}
+}
+
+.animate-shimmer {
+	background: linear-gradient(90deg, #FAF7F2 25%, #F5F0E8 50%, #FAF7F2 75%);
+	background-size: 200% 100%;
+	animation: shimmer 1.5s infinite;
+}
+
+/* Radial Gradient Utility */
+.bg-gradient-radial {
+	background-image: radial-gradient(circle, var(--tw-gradient-stops));
+}
+
+/* Soft Gold Glow Effect - Subtle & Elegant */
+.bg-gradient-radial-gold {
+	background-image: radial-gradient(circle, rgba(198, 167, 94, 0.12) 0%, transparent 70%);
+}
+
+/* Elegant Focus Styles with Soft Gold */
+*:focus-visible {
+	outline: 2px solid var(--color-gold);
+	outline-offset: 2px;
+	border-radius: 0.25rem;
+	box-shadow: 0 0 0 4px rgba(198, 167, 94, 0.15);
+}
+
+/* Smooth Scroll Behavior */
+html {
+	scroll-behavior: smooth;
+}
+
+/* Selection Color - Soft Gold */
+::selection {
+	background-color: var(--color-gold-light);
+	color: var(--color-charcoal);
+}
+
+::-moz-selection {
+	background-color: var(--color-gold-light);
+	color: var(--color-charcoal);
+}
+
+/* Smooth Transitions - 400ms cubic-bezier */
+button, .btn, a {
+	transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+button:active, .btn:active {
+	transform: scale(0.98);
+}
+
+/* Soft Hover States with Subtle Shadows */
+.hover-lift {
+	transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.hover-lift:hover {
+	transform: translateY(-2px);
+	box-shadow: 0 8px 24px rgba(43, 43, 43, 0.08);
+}
+
+/* Backdrop Blur Utility */
+.backdrop-blur-luxury {
+	backdrop-filter: blur(12px) saturate(150%);
+	-webkit-backdrop-filter: blur(12px) saturate(150%);
+	background-color: rgba(250, 247, 242, 0.85);
+}
+
+/* Soft Gold Glow Effect - Subtle & Elegant */
+.glow-gold {
+	box-shadow: 0 4px 16px rgba(198, 167, 94, 0.15), 0 2px 8px rgba(198, 167, 94, 0.1);
+}
+
+.glow-gold:hover {
+	box-shadow: 0 8px 24px rgba(198, 167, 94, 0.2), 0 4px 12px rgba(198, 167, 94, 0.15);
+}
+
+/* Elegant Border Styles */
+.border-luxury {
+	border: 1px solid var(--color-border);
+}
+
+.border-luxury:hover {
+	border-color: var(--color-gold-light);
+}
+
+/* Subtle Shadow Utilities */
+.shadow-soft {
+	box-shadow: 0 2px 8px rgba(43, 43, 43, 0.06);
+}
+
+.shadow-soft-lg {
+	box-shadow: 0 4px 16px rgba(43, 43, 43, 0.08);
+}
+
+/* Diamond Sparkle Effect */
+.diamond-sparkle {
+	position: relative;
+	overflow: hidden;
+}
+
+.diamond-sparkle::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: radial-gradient(circle, rgba(198, 167, 94, 0.2) 0%, transparent 70%);
+	opacity: 0;
+	transition: opacity 0.5s ease;
+	pointer-events: none;
+}
+
+.diamond-sparkle:hover::after {
+	opacity: 1;
+}
+
+/* Hide Scrollbar Utility */
+.scrollbar-hide::-webkit-scrollbar {
+	display: none;
+}
+
+.scrollbar-hide {
+	-ms-overflow-style: none;
+	scrollbar-width: none;
+}
+
+/* Custom Scrollbar Styling */
+::-webkit-scrollbar {
+	width: 8px;
+	height: 8px;
+}
+
+::-webkit-scrollbar-track {
+	background: var(--color-ivory);
+}
+
+::-webkit-scrollbar-thumb {
+	background: var(--color-gold-light);
+	border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+	background: var(--color-gold);
+}
+
