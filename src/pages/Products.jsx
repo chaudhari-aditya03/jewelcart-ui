@@ -2,7 +2,7 @@
 // Responsive breakpoints: mobile < 640px, tablet 640-1024px, desktop > 1024px
 
 import { useEffect, useMemo, useState } from "react"
-import { Link } from "react-router-dom"
+import { Link, useLocation } from "react-router-dom"
 import {
   RiCloseLine,
   RiFilter3Line,
@@ -12,6 +12,7 @@ import {
 import Skeleton from "../components/Skeleton"
 import LuxuryProductCard from "../components/LuxuryProductCard"
 import ScrollReveal from "../components/ScrollReveal"
+import { productsAPI } from "../api"
 
 const PRODUCTS = [
   {
@@ -186,19 +187,61 @@ const PRICE_RANGES = [
 const METAL_TYPES = ["Gold-Plated", "American Diamond / CZ", "Silver-Plated"]
 const CATEGORIES = ["Rings", "Necklaces", "Earrings", "Bracelets", "Pendants"]
 
-const ProductListingPage = ({ category }) => {
+const ProductListingPage = () => {
+  const location = useLocation()
   const [selectedPrices, setSelectedPrices] = useState([])
   const [selectedMetals, setSelectedMetals] = useState([])
-  const [selectedCategories, setSelectedCategories] = useState(
-    category ? [category] : []
-  )
+  const [selectedCategories, setSelectedCategories] = useState([])
   const [sortOption, setSortOption] = useState("default")
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
+  const [products, setProducts] = useState(PRODUCTS)
+  const [error, setError] = useState("")
 
   useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 700)
-    return () => clearTimeout(timer)
+    const params = new URLSearchParams(location.search)
+    const categoryParam = params.get("category")
+    const normalized = categoryParam?.toLowerCase()
+
+    const categoryMatch = CATEGORIES.find(
+      (item) => item.toLowerCase() === normalized
+    )
+
+    const metalMap = {
+      gold: "Gold-Plated",
+      silver: "Silver-Plated",
+      diamond: "American Diamond / CZ",
+    }
+
+    const metalMatch = normalized ? metalMap[normalized] : null
+
+    setSelectedCategories(categoryMatch ? [categoryMatch] : [])
+    setSelectedMetals(metalMatch ? [metalMatch] : [])
+  }, [location.search])
+
+  useEffect(() => {
+    const loadProducts = async () => {
+      try {
+        setIsLoading(true)
+        setError("")
+        const response = await productsAPI.getAll({ limit: 1000 })
+        const mapped = response.data.map((item) => ({
+          ...item,
+          imageUrl: item.image_url,
+          rating: item.rating || 4.5,
+          price: Number(item.price),
+        }))
+        setProducts(mapped)
+      } catch (loadError) {
+        console.error("Failed to load products:", loadError)
+        setError("Failed to load products. Please try again.")
+        setProducts([])
+      } finally {
+        setIsLoading(false)
+      }
+    }
+
+    loadProducts()
   }, [])
 
   const toggleSelection = (value, setState) => {
@@ -210,11 +253,11 @@ const ProductListingPage = ({ category }) => {
   const clearFilters = () => {
     setSelectedPrices([])
     setSelectedMetals([])
-    setSelectedCategories(category ? [category] : [])
+    setSelectedCategories([])
   }
 
   const filteredProducts = useMemo(() => {
-    let results = [...PRODUCTS]
+    let results = [...products]
 
     if (selectedPrices.length > 0) {
       results = results.filter((product) =>
@@ -275,8 +318,12 @@ const ProductListingPage = ({ category }) => {
     return stars
   }
 
-  const totalCount = PRODUCTS.length
+  const totalCount = products.length
   const visibleCount = filteredProducts.length
+  const categoryParam = new URLSearchParams(location.search).get("category")
+  const categoryLabel = categoryParam
+    ? categoryParam.charAt(0).toUpperCase() + categoryParam.slice(1)
+    : ""
 
   return (
     <main className="bg-[#FAF7F2] text-[#2B2B2B]">
@@ -284,7 +331,7 @@ const ProductListingPage = ({ category }) => {
         <div className="mb-12 flex flex-wrap items-center justify-between gap-6">
           <div>
             <p className="text-xs uppercase tracking-[0.2em] text-[#C6A75E]">
-              Home / Shop{category ? ` / ${category}` : ""}
+              Home / Shop{categoryLabel ? ` / ${categoryLabel}` : ""}
             </p>
             <h1 className="mt-3 font-serif text-3xl sm:text-4xl lg:text-5xl font-light tracking-tight text-[#2B2B2B]">Our Collection</h1>
           </div>
@@ -398,6 +445,11 @@ const ProductListingPage = ({ category }) => {
               </select>
             </div>
 
+            {error && (
+              <div className="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                {error}
+              </div>
+            )}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 sm:gap-10 lg:gap-12">
               {isLoading
                 ? Array.from({ length: 12 }).map((_, index) => (

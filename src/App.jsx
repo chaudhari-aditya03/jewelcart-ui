@@ -11,6 +11,10 @@ import Dashboard from "./pages/Dashboard"
 import OrderSuccessPage from "./pages/OrderSuccessPage"
 import Login from "./pages/Login"
 import Register from "./pages/Register"
+import AdminDashboard from "./pages/AdminDashboard"
+import AdminProducts from "./pages/AdminProducts"
+import AdminOrders from "./pages/AdminOrders"
+import AdminUsers from "./pages/AdminUsers"
 
 const NotFound = () => (
   <div className="mx-auto max-w-3xl px-4 py-20 text-center">
@@ -35,6 +39,12 @@ const App = () => {
               <Route path="/checkout" element={<Checkout />} />
               <Route path="/dashboard/*" element={<Dashboard />} />
               <Route path="/order-success" element={<OrderSuccessPage />} />
+              
+              {/* Admin Routes */}
+              <Route path="/admin" element={<AdminDashboard />} />
+              <Route path="/admin/products" element={<AdminProducts />} />
+              <Route path="/admin/orders" element={<AdminOrders />} />
+              <Route path="/admin/users" element={<AdminUsers />} />
             </Route>
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />

@@ -10,6 +10,7 @@ import {
 import LuxuryProductCard from "../components/LuxuryProductCard"
 import ScrollReveal from "../components/ScrollReveal"
 import Skeleton from "../components/Skeleton"
+import { productsAPI } from "../api"
 
 const CATEGORY_CARDS = [
   {
@@ -127,10 +128,28 @@ const HomePage = ({
   promoText = "Festive Sale: Up to 60% Off on Trending Jewelry",
 }) => {
   const [isLoading, setIsLoading] = useState(true)
+  const [featuredProducts, setFeaturedProducts] = useState(FEATURED_PRODUCTS)
 
   useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 700)
-    return () => clearTimeout(timer)
+    const loadFeaturedProducts = async () => {
+      try {
+        setIsLoading(true)
+        const response = await productsAPI.getFeatured()
+        const mapped = response.data.map((item) => ({
+          ...item,
+          image: item.image_url,
+          price: Number(item.price),
+        }))
+        setFeaturedProducts(mapped)
+      } catch (error) {
+        console.error("Failed to load featured products:", error)
+        setFeaturedProducts(FEATURED_PRODUCTS)
+      } finally {
+        setIsLoading(false)
+      }
+    }
+
+    loadFeaturedProducts()
   }, [])
 
   return (
@@ -256,7 +275,7 @@ const HomePage = ({
                       </div>
                     </div>
                   ))
-                : FEATURED_PRODUCTS.map((product) => (
+                : featuredProducts.map((product) => (
                     <LuxuryProductCard
                       key={product.id}
                       product={product}

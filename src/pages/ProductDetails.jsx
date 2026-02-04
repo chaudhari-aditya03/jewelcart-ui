@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useState } from "react"
 import { Link, useParams } from "react-router-dom"
 import {
   RiArrowLeftSLine,
@@ -13,6 +13,8 @@ import {
 } from "react-icons/ri"
 import Skeleton from "../components/Skeleton"
 import LuxuryProductCard from "../components/LuxuryProductCard"
+import { productsAPI } from "../api"
+import { useCart } from "../context/CartContext"
 
 const PRODUCTS = [
   {
@@ -165,12 +167,10 @@ const REVIEWS = [
 
 const ProductDetailsPage = () => {
   const { id } = useParams()
-  const product = useMemo(() => {
-    const found = PRODUCTS.find((item) => item.id === id)
-    return found || PRODUCTS[0]
-  }, [id])
-
+  const { addToCart } = useCart()
   const [isLoading, setIsLoading] = useState(true)
+  const [product, setProduct] = useState(PRODUCTS[0])
+  const [error, setError] = useState("")
   const [selectedImage, setSelectedImage] = useState(0)
   const [quantity, setQuantity] = useState(1)
   const [pincode, setPincode] = useState("")
@@ -179,17 +179,63 @@ const ProductDetailsPage = () => {
   const [openAccordion, setOpenAccordion] = useState("craftsmanship")
 
   useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 700)
-    return () => clearTimeout(timer)
-  }, [])
+    const loadProduct = async () => {
+      try {
+        setIsLoading(true)
+        setError("")
+        const response = await productsAPI.getById(id)
+        const data = response.data
+        setProduct({
+          ...data,
+          images: data.image_url ? [data.image_url] : PRODUCTS[0].images,
+          metal: data.metal
+            ? { type: data.metal, diamondWeight: data.metal }
+            : PRODUCTS[0].metal,
+          originalPrice: data.original_price || null,
+          discount: data.discount || null,
+        })
+        setSelectedImage(0)
+      } catch (loadError) {
+        console.error("Failed to load product:", loadError)
+        setError("Failed to load product details. Please try again.")
+        setProduct(PRODUCTS[0])
+      } finally {
+        setIsLoading(false)
+      }
+    }
+
+    loadProduct()
+  }, [id])
+
+  const images = product.images?.length
+    ? product.images
+    : product.image_url
+    ? [product.image_url]
+    : []
+
+  const handleAddToCart = async () => {
+    try {
+      await addToCart({
+        id: product.id,
+        name: product.name,
+        price: Number(product.price),
+        imageUrl: images[0],
+        metal: product.metal?.type || product.metal,
+        category: product.category,
+        quantity,
+      })
+    } catch (cartError) {
+      console.error("Failed to add to cart:", cartError)
+    }
+  }
 
   const handleThumbnailClick = (index) => setSelectedImage(index)
 
   const handleArrowNav = (direction) => {
     const nextIndex =
       direction === "prev"
-        ? (selectedImage - 1 + product.images.length) % product.images.length
-        : (selectedImage + 1) % product.images.length
+        ? (selectedImage - 1 + images.length) % images.length
+        : (selectedImage + 1) % images.length
     setSelectedImage(nextIndex)
   }
 
@@ -292,7 +338,7 @@ const ProductDetailsPage = () => {
         <div className="lg:sticky lg:top-24 lg:self-start">
           <div className="group relative overflow-hidden rounded-3xl border border-[#E5DDD0] bg-white shadow-[0_4px_20px_rgba(0,0,0,0.08)]">
             <img
-              src={product.images[selectedImage]}
+              src={images[selectedImage]}
               alt={`${product.name} preview`}
               loading="lazy"
               className="h-105 w-full object-cover transition-all duration-500 group-hover:scale-105 md:h-130"
@@ -318,7 +364,7 @@ const ProductDetailsPage = () => {
           </div>
           {/* Horizontal Thumbnails */}
           <div className="mt-6 flex gap-3 overflow-x-auto pb-2">
-            {product.images.map((image, index) => (
+            {images.map((image, index) => (
               <button
                 key={`${product.id}-thumb-${image}`}
                 type="button"
@@ -520,9 +566,7 @@ const ProductDetailsPage = () => {
             <div className="flex flex-col gap-3 sm:flex-row">
               <button
                 type="button"
-                onClick={() =>
-                  console.log("Add to cart", { productId: product.id, quantity })
-                }
+                onClick={handleAddToCart}
                 className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[#C19A6B] px-8 py-4 text-base font-semibold text-white shadow-[0_4px_16px_rgba(193,154,107,0.25)] transition-all duration-300 hover:-translate-y-1 hover:bg-[#A67C52] hover:shadow-[0_6px_20px_rgba(193,154,107,0.35)] active:scale-95"
               >
                 <RiShoppingBagLine className="h-5 w-5" />

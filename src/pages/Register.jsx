@@ -8,15 +8,21 @@ const Register = () => {
     email: "",
     password: "",
     confirmPassword: "",
+    phone: "",
   })
   const [errors, setErrors] = useState({})
   const [acceptedTerms, setAcceptedTerms] = useState(false)
-  const { login } = useAuth()
+  const [loading, setLoading] = useState(false)
+  const { register } = useAuth()
   const navigate = useNavigate()
 
   const handleChange = (event) => {
     const { name, value } = event.target
     setFormValues((prev) => ({ ...prev, [name]: value }))
+    // Clear error for this field when user types
+    if (errors[name]) {
+      setErrors((prev) => ({ ...prev, [name]: "" }))
+    }
   }
 
   const validate = () => {
@@ -33,17 +39,38 @@ const Register = () => {
     } else if (formValues.confirmPassword !== formValues.password) {
       nextErrors.confirmPassword = "Passwords do not match."
     }
+    if (!acceptedTerms) {
+      nextErrors.terms = "You must accept the terms and conditions."
+    }
     return nextErrors
   }
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
     const nextErrors = validate()
     setErrors(nextErrors)
 
-    if (Object.keys(nextErrors).length === 0 && acceptedTerms) {
-      login(formValues.email, formValues.name)
-      navigate("/")
+    if (Object.keys(nextErrors).length === 0) {
+      setLoading(true)
+      
+      try {
+        const result = await register({
+          name: formValues.name,
+          email: formValues.email,
+          password: formValues.password,
+          phone: formValues.phone
+        })
+
+        if (result.success) {
+          navigate("/")
+        } else {
+          setErrors({ submit: result.message || "Registration failed. Please try again." })
+        }
+      } catch (err) {
+        setErrors({ submit: "An error occurred. Please try again." })
+      } finally {
+        setLoading(false)
+      }
     }
   }
 
@@ -75,7 +102,8 @@ const Register = () => {
                 value={formValues.name}
                 onChange={handleChange}
                 placeholder="Enter your full name"
-                className="mt-2 w-full rounded-full border border-neutral-200 px-4 py-2 text-sm transition-all duration-300 focus:border-[#D4AF37] focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50"
+                disabled={loading}
+                className="mt-2 w-full rounded-full border border-neutral-200 px-4 py-2 text-sm transition-all duration-300 focus:border-[#D4AF37] focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 disabled:opacity-50"
               />
               {errors.name && (
                 <p className="mt-1 text-xs text-red-500">{errors.name}</p>
@@ -96,11 +124,31 @@ const Register = () => {
                 value={formValues.email}
                 onChange={handleChange}
                 placeholder="Enter your email"
-                className="mt-2 w-full rounded-full border border-neutral-200 px-4 py-2 text-sm transition-all duration-300 focus:border-[#D4AF37] focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50"
+                disabled={loading}
+                className="mt-2 w-full rounded-full border border-neutral-200 px-4 py-2 text-sm transition-all duration-300 focus:border-[#D4AF37] focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 disabled:opacity-50"
               />
               {errors.email && (
                 <p className="mt-1 text-xs text-red-500">{errors.email}</p>
               )}
+            </div>
+
+            <div>
+              <label
+                htmlFor="phone"
+                className="text-xs font-semibold uppercase tracking-wide text-neutral-600"
+              >
+                Phone (Optional)
+              </label>
+              <input
+                id="phone"
+                name="phone"
+                type="tel"
+                value={formValues.phone}
+                onChange={handleChange}
+                placeholder="Enter your phone number"
+                disabled={loading}
+                className="mt-2 w-full rounded-full border border-neutral-200 px-4 py-2 text-sm transition-all duration-300 focus:border-[#D4AF37] focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 disabled:opacity-50"
+              />
             </div>
 
             <div>
@@ -117,7 +165,8 @@ const Register = () => {
                 value={formValues.password}
                 onChange={handleChange}
                 placeholder="Create a password"
-                className="mt-2 w-full rounded-full border border-neutral-200 px-4 py-2 text-sm transition-all duration-300 focus:border-[#D4AF37] focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50"
+                disabled={loading}
+                className="mt-2 w-full rounded-full border border-neutral-200 px-4 py-2 text-sm transition-all duration-300 focus:border-[#D4AF37] focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 disabled:opacity-50"
               />
               {errors.password && (
                 <p className="mt-1 text-xs text-red-500">{errors.password}</p>
@@ -138,7 +187,8 @@ const Register = () => {
                 value={formValues.confirmPassword}
                 onChange={handleChange}
                 placeholder="Re-enter password"
-                className="mt-2 w-full rounded-full border border-neutral-200 px-4 py-2 text-sm transition-all duration-300 focus:border-[#D4AF37] focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50"
+                disabled={loading}
+                className="mt-2 w-full rounded-full border border-neutral-200 px-4 py-2 text-sm transition-all duration-300 focus:border-[#D4AF37] focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 disabled:opacity-50"
               />
               {errors.confirmPassword && (
                 <p className="mt-1 text-xs text-red-500">
@@ -152,7 +202,8 @@ const Register = () => {
                 type="checkbox"
                 checked={acceptedTerms}
                 onChange={(event) => setAcceptedTerms(event.target.checked)}
-                className="mt-1 h-4 w-4 rounded border-neutral-300 text-[#D4AF37] focus:ring-[#D4AF37]"
+                disabled={loading}
+                className="mt-1 h-4 w-4 rounded border-neutral-300 text-[#D4AF37] focus:ring-[#D4AF37] disabled:opacity-50"
               />
               <span>
                 I agree to the{" "}
@@ -165,13 +216,20 @@ const Register = () => {
                 </Link>
               </span>
             </label>
+            {errors.terms && (
+              <p className="text-xs text-red-500">{errors.terms}</p>
+            )}
+
+            {errors.submit && (
+              <p className="text-sm text-red-500">{errors.submit}</p>
+            )}
 
             <button
               type="submit"
-              disabled={!acceptedTerms}
-              className="w-full rounded-full bg-[#D4AF37] px-4 py-2 text-sm font-semibold text-[#2A2A2A] transition-all duration-300 hover:bg-[#C9A227] hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-60"
+              disabled={loading}
+              className="w-full rounded-full bg-[#D4AF37] px-4 py-2 text-sm font-semibold text-[#2A2A2A] transition-all duration-300 hover:bg-[#C9A227] hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Create Account
+              {loading ? "Creating Account..." : "Create Account"}
             </button>
           </form>
 

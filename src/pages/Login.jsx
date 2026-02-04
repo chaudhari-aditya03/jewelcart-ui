@@ -6,24 +6,45 @@ import { useAuth } from "../context/AuthContext"
 const Login = () => {
   const [formValues, setFormValues] = useState({ email: "", password: "" })
   const [error, setError] = useState("")
+  const [loading, setLoading] = useState(false)
   const { login } = useAuth()
   const navigate = useNavigate()
 
   const handleChange = (event) => {
     const { name, value } = event.target
     setFormValues((prev) => ({ ...prev, [name]: value }))
+    setError("") // Clear error when user types
   }
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
+    
     if (!formValues.email || !formValues.password) {
       setError("Please enter both email and password.")
       return
     }
+
     setError("")
-    const name = formValues.email.split("@")[0] || "LuxeAura Client"
-    login(formValues.email, name)
-    navigate("/")
+    setLoading(true)
+
+    try {
+      const result = await login(formValues.email, formValues.password)
+      
+      if (result.success) {
+        // Redirect based on user role
+        if (result.user.role === 'admin') {
+          navigate("/admin")
+        } else {
+          navigate("/")
+        }
+      } else {
+        setError(result.message || "Login failed. Please try again.")
+      }
+    } catch (err) {
+      setError("An error occurred. Please try again.")
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -54,7 +75,8 @@ const Login = () => {
                 value={formValues.email}
                 onChange={handleChange}
                 placeholder="Enter your email"
-                className="mt-2 w-full rounded-full border border-neutral-200 px-4 py-2 text-sm transition-all duration-300 focus:border-[#D4AF37] focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50"
+                disabled={loading}
+                className="mt-2 w-full rounded-full border border-neutral-200 px-4 py-2 text-sm transition-all duration-300 focus:border-[#D4AF37] focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 disabled:opacity-50"
                 aria-required="true"
               />
             </div>
@@ -73,7 +95,8 @@ const Login = () => {
                 value={formValues.password}
                 onChange={handleChange}
                 placeholder="Enter your password"
-                className="mt-2 w-full rounded-full border border-neutral-200 px-4 py-2 text-sm transition-all duration-300 focus:border-[#D4AF37] focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50"
+                disabled={loading}
+                className="mt-2 w-full rounded-full border border-neutral-200 px-4 py-2 text-sm transition-all duration-300 focus:border-[#D4AF37] focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50 disabled:opacity-50"
                 aria-required="true"
               />
               <button
@@ -89,9 +112,10 @@ const Login = () => {
 
             <button
               type="submit"
-              className="w-full rounded-full bg-[#D4AF37] px-4 py-2 text-sm font-semibold text-[#2A2A2A] transition-all duration-300 hover:bg-[#C9A227] hover:shadow-lg"
+              disabled={loading}
+              className="w-full rounded-full bg-[#D4AF37] px-4 py-2 text-sm font-semibold text-[#2A2A2A] transition-all duration-300 hover:bg-[#C9A227] hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Sign In
+              {loading ? "Signing in..." : "Sign In"}
             </button>
           </form>
 

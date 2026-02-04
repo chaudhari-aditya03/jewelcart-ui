@@ -161,13 +161,23 @@ const Navbar = () => {
                     role="menu"
                     className="absolute right-0 mt-3 w-48 rounded-lg border border-[#E8E3DB] bg-white py-2 text-sm shadow-lg"
                   >
-                    <Link
-                      to="/dashboard"
-                      role="menuitem"
-                      className="block px-4 py-2 text-[#2B2B2B] transition-all duration-400 hover:bg-[#F5F5F5] hover:text-[#C6A75E]"
-                    >
-                      Dashboard
-                    </Link>
+                    {user?.role === 'admin' ? (
+                      <Link
+                        to="/admin"
+                        role="menuitem"
+                        className="block px-4 py-2 text-[#2B2B2B] transition-all duration-400 hover:bg-[#F5F5F5] hover:text-[#C6A75E]"
+                      >
+                        Admin Dashboard
+                      </Link>
+                    ) : (
+                      <Link
+                        to="/dashboard"
+                        role="menuitem"
+                        className="block px-4 py-2 text-[#2B2B2B] transition-all duration-400 hover:bg-[#F5F5F5] hover:text-[#C6A75E]"
+                      >
+                        Dashboard
+                      </Link>
+                    )}
                     <button
                       type="button"
                       onClick={() => {

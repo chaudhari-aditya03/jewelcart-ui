@@ -1,5 +1,5 @@
-import { useState } from "react"
-import { useNavigate } from "react-router-dom"
+import { useEffect, useState } from "react"
+import { Navigate, useNavigate } from "react-router-dom"
 import {
   RiLogoutBoxLine,
   RiMapPinLine,
@@ -8,6 +8,8 @@ import {
   RiUser3Line,
   RiCloseLine,
 } from "react-icons/ri"
+import { useAuth } from "../context/AuthContext"
+import { authAPI, ordersAPI } from "../api"
 
 const MENU_ITEMS = [
   { id: "profile", label: "Profile", icon: RiUser3Line },
@@ -16,43 +18,43 @@ const MENU_ITEMS = [
   { id: "logout", label: "Logout", icon: RiLogoutBoxLine },
 ]
 
-const USER_PROFILE = {
-  name: "Aanya Kapoor",
-  email: "aanya@luxeauraworld.com",
-  phone: "+91 98765 43210",
-  memberSince: "January 2022",
-}
-
-const ORDERS = [
-  { id: "LA-20481", date: "22 Jan 2025", total: 24500, status: "Delivered" },
-  { id: "LA-20472", date: "05 Jan 2025", total: 11200, status: "Processing" },
-  { id: "LA-20460", date: "16 Dec 2024", total: 35600, status: "Delivered" },
-  { id: "LA-20412", date: "02 Nov 2024", total: 9800, status: "Cancelled" },
-]
-
-const ADDRESSES = [
-  {
-    id: "addr-1",
-    label: "Home",
-    address: "18, Lotus Enclave, MG Road, Bengaluru, Karnataka 560001",
-    isDefault: true,
-  },
-  {
-    id: "addr-2",
-    label: "Work",
-    address: "LuxeAura House, 4th Floor, Bandra West, Mumbai 400050",
-    isDefault: false,
-  },
-]
-
 const Dashboard = () => {
   const [activeSection, setActiveSection] = useState("profile")
   const [isMobileOpen, setIsMobileOpen] = useState(false)
+  const [profile, setProfile] = useState(null)
+  const [orders, setOrders] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState("")
   const navigate = useNavigate()
+  const { user, isAuthenticated, logout } = useAuth()
+
+  useEffect(() => {
+    if (!isAuthenticated) return
+
+    const loadDashboardData = async () => {
+      try {
+        setLoading(true)
+        setError("")
+        const [profileResponse, ordersResponse] = await Promise.all([
+          authAPI.getProfile(),
+          ordersAPI.getAll({ limit: 20 })
+        ])
+        setProfile(profileResponse.user)
+        setOrders(ordersResponse.data || [])
+      } catch (loadError) {
+        console.error("Failed to load dashboard data:", loadError)
+        setError("Failed to load dashboard data. Please try again.")
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    loadDashboardData()
+  }, [isAuthenticated])
 
   const handleMenuClick = (itemId) => {
     if (itemId === "logout") {
-      console.log("Logout")
+      logout()
       navigate("/login")
       return
     }
@@ -62,18 +64,34 @@ const Dashboard = () => {
 
   const renderStatus = (status) => {
     const styles = {
-      Delivered: "bg-[#FAF7F2] text-[#C6A75E] border border-[#E8E3DB]",
-      Processing: "bg-[#FAF7F2] text-[#C6A75E] border border-[#E8E3DB]",
-      Cancelled: "bg-[#FAF7F2] text-[#9B8B6F] border border-[#E8E3DB]",
+      delivered: "bg-[#FAF7F2] text-[#C6A75E] border border-[#E8E3DB]",
+      processing: "bg-[#FAF7F2] text-[#C6A75E] border border-[#E8E3DB]",
+      cancelled: "bg-[#FAF7F2] text-[#9B8B6F] border border-[#E8E3DB]",
+      pending: "bg-[#FAF7F2] text-[#9B8B6F] border border-[#E8E3DB]",
     }
+    const normalizedStatus = status?.toLowerCase() || "pending"
     return (
       <span
-        className={`rounded-full px-4 py-1 text-xs font-semibold ${styles[status]}`}
+        className={`rounded-full px-4 py-1 text-xs font-semibold ${styles[normalizedStatus]}`}
       >
         {status}
       </span>
     )
   }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />
+  }
+
+  const displayName = profile?.name || user?.name || "Customer"
+  const displayEmail = profile?.email || user?.email || ""
+  const displayPhone = profile?.phone || "Not provided"
+  const memberSince = profile?.created_at
+    ? new Date(profile.created_at).toLocaleDateString("en-IN", {
+        month: "long",
+        year: "numeric",
+      })
+    : "--"
 
   return (
     <main className="min-h-screen bg-[#FAF7F2] text-[#2B2B2B]">
@@ -84,7 +102,7 @@ const Dashboard = () => {
               Account
             </p>
             <h1 className="mt-2 font-serif text-3xl font-semibold">
-              Hello, {USER_PROFILE.name.split(" ")[0]}
+              Hello, {displayName.split(" ")[0]}
             </h1>
           </div>
           <button
@@ -124,22 +142,32 @@ const Dashboard = () => {
           </aside>
 
           <div className="space-y-6">
+            {loading && (
+              <div className="rounded-2xl border border-[#E8E3DB] bg-white p-8 shadow-sm">
+                <p className="text-sm text-[#6B6B6B]">Loading your dashboard...</p>
+              </div>
+            )}
+            {error && (
+              <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                {error}
+              </div>
+            )}
             {activeSection === "profile" && (
               <section className="rounded-2xl border border-[#E8E3DB] bg-white p-8 shadow-sm">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div className="flex items-center gap-4">
                     <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#C6A75E] text-lg font-semibold text-white">
-                      {USER_PROFILE.name
+                      {displayName
                         .split(" ")
                         .map((part) => part[0])
                         .join("")}
                     </div>
                     <div>
                       <p className="text-lg font-semibold text-[#2B2B2B]">
-                        {USER_PROFILE.name}
+                        {displayName}
                       </p>
                       <p className="text-sm text-[#6B6B6B]">
-                        {USER_PROFILE.email}
+                        {displayEmail}
                       </p>
                     </div>
                   </div>
@@ -155,7 +183,7 @@ const Dashboard = () => {
                   <div>
                     <p className="text-xs uppercase tracking-[0.1em] text-[#9B8B6F]">Phone</p>
                     <p className="mt-1 text-sm font-semibold text-[#2B2B2B]">
-                      {USER_PROFILE.phone}
+                      {displayPhone}
                     </p>
                   </div>
                   <div>
@@ -163,7 +191,7 @@ const Dashboard = () => {
                       Member since
                     </p>
                     <p className="mt-1 text-sm font-semibold text-[#2B2B2B]">
-                      {USER_PROFILE.memberSince}
+                      {memberSince}
                     </p>
                   </div>
                 </div>
@@ -178,23 +206,28 @@ const Dashboard = () => {
                   <p className="mt-2 text-sm text-[#6B6B6B]">Keep your pieces away from water, perfumes, and chemicals. Store in a dry place to maintain their shine.</p>
                 </div>
                 <div className="mt-6 space-y-4">
-                  {ORDERS.map((order) => (
+                  {orders.length === 0 && !loading && (
+                    <div className="rounded-xl border border-[#E8E3DB] bg-[#FAFAFA] px-6 py-4 text-sm text-[#6B6B6B]">
+                      You haven't placed any orders yet.
+                    </div>
+                  )}
+                  {orders.map((order) => (
                     <div
                       key={order.id}
                       className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#E8E3DB] px-6 py-4 bg-[#FAFAFA]"
                     >
                       <div>
                         <p className="text-sm font-semibold text-[#2B2B2B]">
-                          Order {order.id}
+                          Order {order.order_number}
                         </p>
                         <p className="text-xs text-[#9B8B6F]">
-                          {order.date}
+                          {new Date(order.created_at).toLocaleDateString("en-IN")}
                         </p>
                       </div>
                       <div className="text-sm font-semibold text-[#2B2B2B]">
-                        ₹{order.total.toLocaleString("en-IN")}
+                        ₹{Number(order.total_amount).toLocaleString("en-IN")}
                       </div>
-                      {renderStatus(order.status)}
+                      {renderStatus(order.order_status)}
                       <button
                         type="button"
                         onClick={() => console.log("View order", order.id)}
@@ -219,31 +252,8 @@ const Dashboard = () => {
                     + Add New Address
                   </button>
                 </div>
-                <div className="mt-8 grid gap-5 sm:grid-cols-2">
-                  {ADDRESSES.map((address) => (
-                    <article
-                      key={address.id}
-                      className="rounded-xl border border-[#E8E3DB] p-6 bg-[#FAFAFA]"
-                    >
-                      <div className="flex items-center justify-between">
-                        <p className="text-sm font-semibold text-[#2B2B2B]">
-                          {address.label}
-                        </p>
-                        {address.isDefault && (
-                          <span className="rounded-full bg-[#C6A75E] px-3 py-1 text-xs font-semibold text-white">
-                            Default
-                          </span>
-                        )}
-                      </div>
-                      <p className="mt-3 text-sm text-[#6B6B6B]">
-                        {address.address}
-                      </p>
-                      <div className="mt-5 flex items-center gap-4 text-xs font-semibold text-[#C6A75E]">
-                        <button type="button" className="hover:text-[#A68A4C] transition-colors">Edit</button>
-                        <button type="button" className="hover:text-[#A68A4C] transition-colors">Delete</button>
-                      </div>
-                    </article>
-                  ))}
+                <div className="mt-8 rounded-xl border border-[#E8E3DB] bg-[#FAFAFA] p-6 text-sm text-[#6B6B6B]">
+                  No saved addresses yet.
                 </div>
               </section>
             )}
